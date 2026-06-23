@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('컬럼 이관')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('migration')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>컬럼 이관</h1>
+            <p>컬럼 표시명과 설명 보정안을 승인하고, SQL 미리보기/다운로드와 원본 DB 실행 결과를 관리합니다.</p>
+        </div>
+    </section>
+
+    <div class="notice" th:if="${notice}" th:text="${notice}">완료</div>
+    <div class="notice error" th:if="${error}" th:text="${error}">오류</div>
+
+    <form class="filters" method="get" th:action="@{/migration/columns}">
+        <label>
+            <span>상태</span>
+            <select name="migrationStatus">
+                <option value="">전체</option>
+                <option th:each="status : ${statuses}"
+                        th:value="${status}"
+                        th:selected="${migrationStatus == status}"
+                        th:text="${status == 'PENDING' ? '대기' : (status == 'APPROVED' ? '승인' : (status == 'COMPLETED' ? '완료' : '제외'))}">대기</option>
+            </select>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/migration/columns}">초기화</a>
+    </form>
+
+    <form id="bulkMigrationForm" class="bulk-actions" method="post" th:action="@{/migration/columns/status-selected}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="currentMigrationStatus" th:value="${migrationStatus}">
+        <input class="note-input" name="note" placeholder="일괄 처리 메모">
+        <button class="button primary" name="migrationStatus" value="APPROVED" type="submit">선택 승인</button>
+        <button class="button" name="migrationStatus" value="COMPLETED" type="submit">선택 완료</button>
+        <button class="button" name="migrationStatus" value="EXCLUDED" type="submit">선택 제외</button>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/migration/executions}">이관 실행 결과</a>
+        <a class="button" th:href="@{/migration/columns.sql}">승인 SQL 다운로드</a>
+    </section>
+
+    <section class="summary-grid">
+        <div>
+            <span>승인 대상</span>
+            <strong th:text="${approvedSqlSummary.approvedItemCount() + '건'}">0건</strong>
+        </div>
+        <div>
+            <span>실행 가능 항목</span>
+            <strong th:text="${approvedSqlSummary.executableItemCount() + '건'}">0건</strong>
+        </div>
+        <div>
+            <span>실행 SQL 문</span>
+            <strong th:text="${approvedSqlSummary.statementCount() + '개'}">0개</strong>
+        </div>
+        <div>
+            <span>승인자</span>
+            <strong class="summary-text" th:text="${approvedSqlSummary.approverSummary()}">-</strong>
+        </div>
+        <div>
+            <span>승인 일시</span>
+            <strong class="summary-text" th:text="${approvedSqlSummary.approvedAtRange()}">-</strong>
+        </div>
+        <div>
+            <span>검증 제외</span>
+            <strong th:text="${approvedSqlSummary.skippedItemCount() + '건'}">0건</strong>
+        </div>
+    </section>
+
+    <section class="sql-preview">
+        <div class="sql-preview-head">
+            <h2>승인 SQL 미리보기</h2>
+            <span class="badge info" th:text="${approvedSqlItemCount + '건'}">0건</span>
+        </div>
+        <pre><code th:text="${approvedSqlPreview}">-- No migration SQL to export.</code></pre>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>선택</th>
+                <th>상태</th>
+                <th>스키마</th>
+                <th>테이블명</th>
+                <th>원본 컬럼명</th>
+                <th>표시 컬럼명</th>
+                <th>검증</th>
+                <th>설명</th>
+                <th>수정자</th>
+                <th>상태 처리</th>
+                <th>메모</th>
+                <th>원본 DB 적용 SQL</th>
+                <th>작업</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${items}">
+                <td>
+                    <input type="checkbox"
+                           form="bulkMigrationForm"
+                           name="selectedMigrations"
+                           th:if="${item.migrationStatus() != 'COMPLETED'}"
+                           th:value="${item.owner() + '|' + item.tableName() + '|' + item.physicalColumnName()}"
+                           th:aria-label="${item.owner() + '.' + item.tableName() + '.' + item.physicalColumnName() + ' 선택'}">
+                    <span class="muted-text" th:if="${item.migrationStatus() == 'COMPLETED'}">-</span>
+                </td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${item.migrationStatus() == 'APPROVED'} ? 'ok' : (${item.migrationStatus() == 'COMPLETED'} ? 'info' : (${item.migrationStatus() == 'EXCLUDED'} ? 'danger' : 'muted'))"
+                          th:text="${item.migrationStatus() == 'PENDING' ? '대기' : (item.migrationStatus() == 'APPROVED' ? '승인' : (item.migrationStatus() == 'COMPLETED' ? '완료' : '제외'))}">대기</span>
+                </td>
+                <td th:text="${item.owner()}">HR</td>
+                <td th:text="${item.tableName()}">EMPLOYEES</td>
+                <td th:text="${item.physicalColumnName()}">EMPLOYEE_ID</td>
+                <td th:text="${item.displayColumnName() ?: '-'}">EMP_ID</td>
+                <td class="wrap">
+                    <span class="badge danger" th:if="${item.hasValidationIssue()}">충돌</span>
+                    <span class="badge ok" th:if="${!item.hasValidationIssue()}">정상</span>
+                    <div class="muted-text" th:if="${item.hasValidationIssue()}" th:text="${item.validationMessage()}">컬럼명 충돌</div>
+                </td>
+                <td class="wrap" th:text="${item.columnComment() ?: '-'}">직원 ID</td>
+                <td th:text="${item.updatedBy()}">admin</td>
+                <td>
+                    <div th:text="${item.migrationStatusBy() ?: '-'}">admin</div>
+                    <div class="muted-text" th:text="${item.migrationStatusDtm() ?: '-'}">-</div>
+                </td>
+                <td class="wrap" th:text="${item.migrationNote() ?: '-'}">-</td>
+                <td class="wrap">
+                    <code th:if="${item.renameSql() != null and item.renameSql() != ''}" th:text="${item.renameSql()}">ALTER TABLE ...</code>
+                    <br th:if="${item.renameSql() != null and item.renameSql() != '' and item.commentSql() != null and item.commentSql() != ''}">
+                    <code th:if="${item.commentSql() != null and item.commentSql() != ''}" th:text="${item.commentSql()}">COMMENT ON COLUMN ...</code>
+                    <span th:if="${(item.renameSql() == null or item.renameSql() == '') and (item.commentSql() == null or item.commentSql() == '')}">-</span>
+                </td>
+                <td>
+                    <form class="migration-actions" method="post" th:action="@{/migration/columns/status}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="owner" th:value="${item.owner()}">
+                        <input type="hidden" name="tableName" th:value="${item.tableName()}">
+                        <input type="hidden" name="columnName" th:value="${item.physicalColumnName()}">
+                        <input class="note-input" name="note" th:value="${item.migrationNote()}" placeholder="처리 메모">
+                        <button class="button primary" name="migrationStatus" value="APPROVED" type="submit"
+                                th:if="${!item.hasValidationIssue() and (item.migrationStatus() == 'PENDING' or item.migrationStatus() == 'EXCLUDED')}">승인</button>
+                        <button class="button" name="migrationStatus" value="COMPLETED" type="submit"
+                                th:if="${item.migrationStatus() == 'APPROVED'}">완료</button>
+                        <button class="button" name="migrationStatus" value="EXCLUDED" type="submit"
+                                th:if="${item.migrationStatus() != 'COMPLETED' and item.migrationStatus() != 'EXCLUDED'}">제외</button>
+                        <span class="muted-text" th:if="${item.hasValidationIssue() and (item.migrationStatus() == 'PENDING' or item.migrationStatus() == 'EXCLUDED')}">충돌 해결 후 승인 가능</span>
+                    </form>
+                    <form class="migration-actions" method="post" th:if="${item.migrationStatus() != 'COMPLETED'}"
+                          th:action="@{/migration/columns/revert}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="owner" th:value="${item.owner()}">
+                        <input type="hidden" name="tableName" th:value="${item.tableName()}">
+                        <input type="hidden" name="columnName" th:value="${item.physicalColumnName()}">
+                        <input type="hidden" name="currentMigrationStatus" th:value="${migrationStatus}">
+                        <button class="button" type="submit">보정 삭제</button>
+                    </form>
+                    <form class="migration-actions" method="post" th:if="${item.migrationStatus() == 'APPROVED'}"
+                          th:action="@{/migration/columns/execution}">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="owner" th:value="${item.owner()}">
+                        <input type="hidden" name="tableName" th:value="${item.tableName()}">
+                        <input type="hidden" name="columnName" th:value="${item.physicalColumnName()}">
+                        <input type="hidden" name="currentMigrationStatus" th:value="${migrationStatus}">
+                        <input class="note-input" name="executionMessage" placeholder="실행 메모">
+                        <button class="button primary" name="executionResult" value="SUCCESS" type="submit">성공 기록</button>
+                        <button class="button" name="executionResult" value="FAILED" type="submit">실패 기록</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(items)}">
+                <td colspan="13" class="empty">이관 대상 수정 내역이 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <section class="execution-log">
+        <div class="sql-preview-head">
+            <h2>최근 이관 실행 결과</h2>
+            <span class="badge info" th:text="${#lists.size(executionLogs) + '건'}">0건</span>
+        </div>
+        <div class="table-wrap small">
+            <table>
+                <thead>
+                <tr>
+                    <th>결과</th>
+                    <th>스키마</th>
+                    <th>테이블명</th>
+                    <th>컬럼명</th>
+                    <th>실행자</th>
+                    <th>실행 일시</th>
+                    <th>메모</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="log : ${executionLogs}">
+                    <td><span class="badge" th:classappend="${log.resultClass()}" th:text="${log.resultLabel()}">성공</span></td>
+                    <td th:text="${log.owner()}">HR</td>
+                    <td th:text="${log.tableName()}">EMPLOYEES</td>
+                    <td th:text="${log.columnName()}">EMPLOYEE_NAME</td>
+                    <td th:text="${log.executedBy()}">admin</td>
+                    <td th:text="${log.executedDtm()}">-</td>
+                    <td class="wrap" th:text="${log.executionMessage() ?: '-'}">-</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(executionLogs)}">
+                    <td colspan="7" class="empty">기록된 이관 실행 결과가 없습니다.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

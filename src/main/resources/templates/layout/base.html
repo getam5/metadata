@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | Metadata Dictionary'">Metadata Dictionary</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar" th:fragment="topbar(active)">
+    <a class="brand" th:href="@{/dashboard}">Metadata Dictionary</a>
+    <nav class="nav">
+        <a th:classappend="${active == 'dashboard'} ? 'active'" th:href="@{/dashboard}">대시보드</a>
+
+        <div class="nav-group" th:classappend="${active == 'tables' or active == 'columns' or active == 'constraints' or active == 'indexes' or active == 'changes'} ? 'active'">
+            <button class="nav-trigger" type="button">사전 조회</button>
+            <div class="nav-menu">
+                <a th:classappend="${active == 'tables'} ? 'active'" th:href="@{/tables}">테이블 사전</a>
+                <a th:classappend="${active == 'columns'} ? 'active'" th:href="@{/columns}">컬럼 사전</a>
+                <a th:classappend="${active == 'constraints'} ? 'active'" th:href="@{/constraints}">제약조건</a>
+                <a th:classappend="${active == 'indexes'} ? 'active'" th:href="@{/indexes}">인덱스</a>
+                <a th:classappend="${active == 'changes'} ? 'active'" th:href="@{/changes}">변경 이력</a>
+            </div>
+        </div>
+
+        <div class="nav-group" th:classappend="${active == 'missing-comments' or active == 'column-standards' or active == 'terms' or active == 'abbreviations'} ? 'active'">
+            <button class="nav-trigger" type="button">품질 점검</button>
+            <div class="nav-menu">
+                <a th:classappend="${active == 'missing-comments'} ? 'active'" th:href="@{/missing-comments}">코멘트 미작성</a>
+                <a th:classappend="${active == 'column-standards'} ? 'active'" th:href="@{/column-standards}">컬럼명 점검</a>
+                <a sec:authorize="hasRole('ADMIN')" th:classappend="${active == 'abbreviations'} ? 'active'" th:href="@{/settings/abbreviations}">약어 관리</a>
+                <a sec:authorize="hasRole('ADMIN')" th:classappend="${active == 'terms'} ? 'active'" th:href="@{/settings/terms}">표준 용어 사전</a>
+            </div>
+        </div>
+
+        <div class="nav-group" sec:authorize="hasRole('ADMIN')" th:classappend="${active == 'column-audits' or active == 'migration' or active == 'migration-executions' or active == 'activity'} ? 'active'">
+            <button class="nav-trigger" type="button">컬럼 보정</button>
+            <div class="nav-menu">
+                <a th:classappend="${active == 'activity'} ? 'active'" th:href="@{/activity}">운영 추적</a>
+                <a th:classappend="${active == 'column-audits'} ? 'active'" th:href="@{/column-audits}">수정 이력</a>
+                <a th:classappend="${active == 'migration'} ? 'active'" th:href="@{/migration/columns}">이관</a>
+                <a th:classappend="${active == 'migration-executions'} ? 'active'" th:href="@{/migration/executions}">이관 실행 결과</a>
+                <a th:href="@{/migration/columns.sql}">승인 SQL 다운로드</a>
+            </div>
+        </div>
+
+        <div class="nav-group" th:classappend="${active == 'guide' or active == 'batch' or active == 'settings'} ? 'active'">
+            <button class="nav-trigger" type="button">배치/운영</button>
+            <div class="nav-menu">
+                <a th:classappend="${active == 'guide'} ? 'active'" th:href="@{/guide}">운영 가이드</a>
+                <a sec:authorize="hasRole('ADMIN')" th:classappend="${active == 'batch'} ? 'active'" th:href="@{/batch/runs}">배치 실행 이력</a>
+                <a sec:authorize="hasRole('ADMIN')" th:classappend="${active == 'settings'} ? 'active'" th:href="@{/settings/schemas}">수집 대상 스키마</a>
+            </div>
+        </div>
+
+        <div class="nav-group" sec:authorize="hasRole('ADMIN')" th:classappend="${active == 'users'} ? 'active'">
+            <button class="nav-trigger" type="button">시스템 관리</button>
+            <div class="nav-menu">
+                <a th:classappend="${active == 'users'} ? 'active'" th:href="@{/users}">사용자 관리</a>
+            </div>
+        </div>
+    </nav>
+    <form class="logout-form" method="post" th:action="@{/logout}">
+        <span sec:authentication="name">user</span>
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit">로그아웃</button>
+    </form>
+</header>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('컬럼 사전')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('columns')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>컬럼 사전</h1>
+            <p>전체 테이블의 컬럼을 한 화면에서 검색합니다.</p>
+        </div>
+    </section>
+
+    <form class="filters wide" method="get" th:action="@{/columns}">
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}">
+        </label>
+        <label>
+            <span>컬럼명</span>
+            <input name="columnName" th:value="${criteria.columnName()}">
+        </label>
+        <label>
+            <span>컬럼 설명</span>
+            <input name="columnComment" th:value="${criteria.columnComment()}">
+        </label>
+        <label>
+            <span>데이터 타입</span>
+            <input name="dataType" th:value="${criteria.dataType()}">
+        </label>
+        <label>
+            <span>NULL</span>
+            <select name="nullable">
+                <option value="">전체</option>
+                <option value="Y" th:selected="${criteria.nullable() == 'Y'}">Y</option>
+                <option value="N" th:selected="${criteria.nullable() == 'N'}">N</option>
+            </select>
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="primaryKey" value="true" th:checked="${criteria.primaryKey()}">
+            <span>PK만</span>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/columns}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/columns.csv(tableName=${criteria.tableName()},columnName=${criteria.columnName()},columnComment=${criteria.columnComment()},dataType=${criteria.dataType()},nullable=${criteria.nullable()},primaryKey=${criteria.primaryKey()})}">CSV</a>
+        <a class="button" th:href="@{/download/columns.xlsx(tableName=${criteria.tableName()},columnName=${criteria.columnName()},columnComment=${criteria.columnComment()},dataType=${criteria.dataType()},nullable=${criteria.nullable()},primaryKey=${criteria.primaryKey()})}">Excel</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>테이블</th>
+                <th class="num">순서</th>
+                <th>컬럼</th>
+                <th>설명</th>
+                <th>타입</th>
+                <th class="num">길이</th>
+                <th>NULL</th>
+                <th>PK</th>
+                <th>FK</th>
+                <th sec:authorize="hasRole('ADMIN')">관리</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="column : ${columns}">
+                <td th:text="${column.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${column.owner()},tableName=${column.tableName()},returnUrl=${columnListReturnUrl})}"
+                       th:text="${column.tableName()}">EMPLOYEES</a>
+                </td>
+                <td class="num" th:text="${column.columnId()}">1</td>
+                <td>
+                    <span th:text="${column.columnName()}">EMPLOYEE_ID</span>
+                    <span class="badge info" th:if="${column.overridden()}">수정</span>
+                </td>
+                <td th:text="${column.columnComment() ?: '-'}">직원 ID</td>
+                <td th:text="${column.dataType()}">NUMBER</td>
+                <td class="num" th:text="${column.dataLength() ?: '-'}">22</td>
+                <td th:text="${column.nullable()}">N</td>
+                <td><span class="badge" th:classappend="${column.primaryKey()} ? 'ok' : 'muted'" th:text="${column.primaryKey()} ? 'Y' : 'N'">Y</span></td>
+                <td><span class="badge" th:classappend="${column.foreignKey()} ? 'ok' : 'muted'" th:text="${column.foreignKey()} ? 'Y' : 'N'">N</span></td>
+                <td sec:authorize="hasRole('ADMIN')">
+                    <a class="button" th:href="@{/columns/{owner}/{tableName}/{columnName}/edit(owner=${column.owner()},tableName=${column.tableName()},columnName=${column.physicalColumnName()},returnUrl=${columnListReturnUrl})}">수정</a>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(columns)}">
+                <td colspan="11" class="empty" sec:authorize="hasRole('ADMIN')">검색 결과가 없습니다.</td>
+                <td colspan="10" class="empty" sec:authorize="!hasRole('ADMIN')">검색 결과가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

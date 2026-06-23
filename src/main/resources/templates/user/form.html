@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${mode == 'create'} ? '사용자 등록' : '사용자 수정')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('users')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1 th:text="${mode == 'create'} ? '사용자 등록' : '사용자 수정'">사용자 등록</h1>
+            <p>계정 정보, 초기 비밀번호, 권한을 설정합니다.</p>
+        </div>
+        <div class="actions compact">
+            <a class="button" th:href="@{/users}">목록</a>
+        </div>
+    </section>
+
+    <div class="notice error" th:if="${error}" th:text="${error}">오류</div>
+
+    <form class="form-panel" method="post"
+          th:object="${form}"
+          th:action="${mode == 'create'} ? @{/users} : @{/users/{userId}(userId=${form.userId})}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+        <div class="form-grid">
+            <label>
+                <span>사용자 ID</span>
+                <input th:field="*{userId}" th:readonly="${mode == 'edit'}" placeholder="예: analyst01">
+            </label>
+            <label>
+                <span>이름</span>
+                <input th:field="*{userName}" placeholder="예: 홍길동">
+            </label>
+            <label>
+                <span>이메일</span>
+                <input th:field="*{email}" placeholder="user@example.com">
+            </label>
+            <label>
+                <span>부서</span>
+                <input th:field="*{deptName}" placeholder="예: 데이터팀">
+            </label>
+            <label>
+                <span th:text="${mode == 'create'} ? '초기 비밀번호' : '새 비밀번호'">초기 비밀번호</span>
+                <input type="password" th:field="*{password}" th:placeholder="${mode == 'create'} ? '필수 입력' : '변경할 때만 입력'">
+            </label>
+            <label class="checkbox boxed">
+                <input type="checkbox" th:field="*{enabled}">
+                <span>활성 계정</span>
+            </label>
+        </div>
+
+        <section class="role-box">
+            <h2 class="section-title">권한</h2>
+            <label class="checkbox" th:each="role : ${roles}">
+                <input type="checkbox" th:field="*{roleIds}" th:value="${role.roleId()}">
+                <span>
+                    <strong th:text="${role.roleId()}">USER</strong>
+                    <em th:text="${role.roleName()}">사용자</em>
+                </span>
+            </label>
+        </section>
+
+        <div class="actions">
+            <button class="button primary" type="submit">저장</button>
+            <a class="button" th:href="@{/users}">취소</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

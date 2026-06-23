@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('제약조건')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('constraints')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>제약조건</h1>
+            <p>PK, FK, UK, CHECK 제약조건과 구성 컬럼을 조회합니다.</p>
+        </div>
+    </section>
+
+    <form class="filters wide" method="get" th:action="@{/constraints}">
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}">
+        </label>
+        <label>
+            <span>제약조건명</span>
+            <input name="constraintName" th:value="${criteria.constraintName()}">
+        </label>
+        <label>
+            <span>유형</span>
+            <select name="constraintType">
+                <option value="">전체</option>
+                <option value="P" th:selected="${criteria.constraintType() == 'P'}">PK</option>
+                <option value="R" th:selected="${criteria.constraintType() == 'R'}">FK</option>
+                <option value="U" th:selected="${criteria.constraintType() == 'U'}">UK</option>
+                <option value="C" th:selected="${criteria.constraintType() == 'C'}">CHECK</option>
+            </select>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/constraints}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/constraints.csv(owner=${criteria.owner()},tableName=${criteria.tableName()},constraintName=${criteria.constraintName()},constraintType=${criteria.constraintType()})}">CSV</a>
+        <a class="button" th:href="@{/download/constraints.xlsx(owner=${criteria.owner()},tableName=${criteria.tableName()},constraintName=${criteria.constraintName()},constraintType=${criteria.constraintType()})}">Excel</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>테이블</th>
+                <th>제약조건</th>
+                <th>유형</th>
+                <th class="num">순서</th>
+                <th>컬럼</th>
+                <th>참조 테이블</th>
+                <th>참조 컬럼</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="constraint : ${constraints}">
+                <td th:text="${constraint.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${constraint.owner()},tableName=${constraint.tableName()})}"
+                       th:text="${constraint.tableName()}">EMPLOYEES</a>
+                </td>
+                <td th:text="${constraint.constraintName()}">PK_EMPLOYEES</td>
+                <td><span class="badge info" th:text="${constraint.constraintType()}">P</span></td>
+                <td class="num" th:text="${constraint.position() ?: '-'}">1</td>
+                <td th:text="${constraint.columnName()}">EMPLOYEE_ID</td>
+                <td th:text="${constraint.referencedTableName() ?: '-'}">DEPARTMENTS</td>
+                <td th:text="${constraint.referencedColumnName() ?: '-'}">DEPARTMENT_ID</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(constraints)}">
+                <td colspan="8" class="empty">검색 결과가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

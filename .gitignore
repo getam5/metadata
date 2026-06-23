@@ -1,0 +1,12 @@
+target/
+apache-maven-*/
+apache-maven-*-bin.zip
+.idea/
+.playwright-cli/
+.vscode/
+*.iml
+*.log
+*.md
+*.MD
+.env
+application-local.yml

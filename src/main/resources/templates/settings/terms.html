@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('표준 용어 사전')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('terms')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>표준 용어 사전</h1>
+            <p>컬럼명 표준 점검에 사용할 업무 용어와 약어의 사용 현황, 중복 여부, 활성 상태를 조회합니다.</p>
+        </div>
+        <a class="button primary" th:href="@{/settings/abbreviations}">약어 관리</a>
+    </section>
+
+    <div class="notice" th:if="${notice}" th:text="${notice}">완료</div>
+    <div class="notice error" th:if="${error}" th:text="${error}">오류</div>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/settings/abbreviations.xlsx}">Excel 다운로드</a>
+        <a class="button" th:href="@{/settings/abbreviations}">등록/수정/삭제</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>용어명</th>
+                <th>약어</th>
+                <th>설명</th>
+                <th>사용 컬럼</th>
+                <th>약어 점검</th>
+                <th>상태</th>
+                <th>생성 일시</th>
+                <th>수정 일시</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="term : ${terms}">
+                <td th:text="${term.termName()}">CUSTOMER</td>
+                <td th:text="${term.abbreviation() ?: '-'}">CUST</td>
+                <td th:text="${term.description() ?: '-'}">고객</td>
+                <td th:text="${term.usageCount()}">0</td>
+                <td>
+                    <span class="badge danger" th:if="${term.hasDuplicateAbbreviation()}">중복</span>
+                    <span class="badge ok" th:if="${!term.hasDuplicateAbbreviation()}">정상</span>
+                    <div class="muted-text" th:if="${term.hasDuplicateAbbreviation()}"
+                         th:text="${term.abbreviationDuplicateCount() + '개 활성 용어가 같은 약어를 사용합니다.'}">중복 약어</div>
+                </td>
+                <td>
+                    <span class="badge" th:classappend="${term.enabled()} ? 'ok' : 'muted'" th:text="${term.enabled()} ? '활성' : '비활성'">활성</span>
+                </td>
+                <td th:text="${term.createdDtm() ?: '-'}">-</td>
+                <td th:text="${term.updatedDtm() ?: '-'}">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(terms)}">
+                <td colspan="8" class="empty">등록된 표준 용어가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

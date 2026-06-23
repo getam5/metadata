@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('운영 가이드')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('guide')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>운영 가이드</h1>
+            <p>메타데이터 수집, 품질 점검, 컬럼 보정, 이관 SQL 관리 절차를 정리했습니다.</p>
+        </div>
+    </section>
+
+    <section class="guide-grid">
+        <article class="guide-panel">
+            <h2>기본 운영 흐름</h2>
+            <ol>
+                <li><code>admin</code> 계정으로 로그인합니다.</li>
+                <li>배치/운영 메뉴의 수집 대상 스키마에서 수집 대상을 관리합니다.</li>
+                <li>배치 실행 이력에서 수동 수집을 실행하거나 최근 수집 결과를 확인합니다.</li>
+                <li>대시보드에서 테이블/컬럼 현황, 품질 지표, 이관 상태를 확인합니다.</li>
+                <li>사전 조회 메뉴에서 테이블, 컬럼, 제약조건, 인덱스, 변경 이력을 조회합니다.</li>
+                <li>필요한 목록은 CSV 또는 Excel로 다운로드합니다.</li>
+            </ol>
+        </article>
+
+        <article class="guide-panel">
+            <h2>품질 점검 흐름</h2>
+            <ol>
+                <li>코멘트 미작성 화면에서 설명이 누락된 테이블/컬럼을 확인합니다.</li>
+                <li>컬럼명 점검 화면에서 허용 문자, 미등록 용어, 약어 권장 항목을 확인합니다.</li>
+                <li>표준 용어 사전에서 용어명, 약어, 설명, 활성 여부를 관리합니다.</li>
+                <li>표준 용어 사전의 사용 컬럼 수와 약어 중복 경고를 확인합니다.</li>
+                <li>컬럼명 점검 결과에서 필요한 권장안을 선택해 보정안으로 적용합니다.</li>
+            </ol>
+        </article>
+
+        <article class="guide-panel">
+            <h2>컬럼 보정 흐름</h2>
+            <ol>
+                <li>컬럼 사전 또는 컬럼명 점검 화면에서 컬럼 표시명/설명 보정안을 저장합니다.</li>
+                <li>수정 이력에서 누가 어떤 표시명과 설명을 변경했는지 확인합니다.</li>
+                <li>이관 화면에서 대기 중인 보정안을 검토합니다.</li>
+                <li>이관 충돌 배지가 보이면 표시 컬럼명이 같은 테이블 안에서 중복되는지 확인합니다.</li>
+                <li>잘못 적용한 보정안은 이관 완료 전 보정 삭제로 원본 상태로 되돌립니다.</li>
+            </ol>
+        </article>
+
+        <article class="guide-panel">
+            <h2>이관 SQL 절차</h2>
+            <ol>
+                <li>이관 화면에서 충돌이 없는 대기 항목을 승인합니다.</li>
+                <li>승인 SQL 미리보기에서 원본 DB 적용 SQL을 검토합니다.</li>
+                <li>승인 항목 SQL 다운로드로 SQL 파일을 내려받습니다.</li>
+                <li>원본 DB에 SQL을 적용한 뒤 승인 항목에서 성공 기록 또는 실패 기록을 남깁니다.</li>
+                <li>성공 기록 항목은 자동으로 완료 상태가 됩니다.</li>
+                <li>실패 기록 항목은 승인 상태로 유지되며 재시도할 수 있습니다.</li>
+            </ol>
+        </article>
+
+        <article class="guide-panel">
+            <h2>이관 실행 결과 관리</h2>
+            <ol>
+                <li>이관 실행 결과 화면에서 성공/실패 기록을 조회합니다.</li>
+                <li>스키마, 테이블명, 컬럼명, 결과, 실행자로 필터링합니다.</li>
+                <li>운영 보고나 증적 보관이 필요하면 CSV 또는 Excel로 다운로드합니다.</li>
+                <li>대시보드의 이관 성공/실패 지표로 전체 실행 상태를 확인합니다.</li>
+            </ol>
+        </article>
+
+        <article class="guide-panel">
+            <h2>권한별 메뉴</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>권한</th>
+                    <th>사용 가능 범위</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr><td>USER</td><td>대시보드, 사전 조회, 품질 점검 조회, 다운로드</td></tr>
+                <tr><td>ADMIN</td><td>USER 범위와 컬럼 보정, 이관, 실행 결과 기록, 배치 실행, 설정, 사용자 관리</td></tr>
+                </tbody>
+            </table>
+        </article>
+
+        <article class="guide-panel">
+            <h2>다운로드 대상</h2>
+            <ul>
+                <li>테이블 사전: <code>/download/tables.xlsx</code></li>
+                <li>컬럼 사전: <code>/download/columns.xlsx</code></li>
+                <li>코멘트 미작성: <code>/download/missing-comments.xlsx</code></li>
+                <li>컬럼명 점검: <code>/download/column-standards.xlsx</code></li>
+                <li>변경 이력: <code>/download/changes.xlsx</code></li>
+                <li>이관 SQL: <code>/migration/columns.sql</code></li>
+                <li>이관 실행 결과: <code>/migration/executions.xlsx</code></li>
+            </ul>
+        </article>
+
+        <article class="guide-panel">
+            <h2>재기동 절차</h2>
+            <ol>
+                <li>현재 실행 중인 애플리케이션 프로세스를 확인합니다.</li>
+                <li>서비스 중지 또는 프로세스 종료로 애플리케이션을 멈춥니다.</li>
+                <li>신규 JAR 파일을 배포 위치에 복사합니다.</li>
+                <li>운영 환경 변수와 외부 설정 파일을 확인합니다.</li>
+                <li>JAR를 재실행하고 `/login` 또는 `/dashboard` 접속을 확인합니다.</li>
+            </ol>
+            <pre><code>java -jar metadata-dictionary.jar --spring.config.location=/app/metadata/config/application.yml</code></pre>
+        </article>
+
+        <article class="guide-panel">
+            <h2>필수 환경 변수</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>변수</th>
+                    <th>용도</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr><td>METADATA_DB_URL</td><td>메타데이터 저장 DB 접속 URL</td></tr>
+                <tr><td>METADATA_DB_USERNAME</td><td>메타데이터 저장 DB 계정</td></tr>
+                <tr><td>METADATA_DB_PASSWORD</td><td>메타데이터 저장 DB 비밀번호</td></tr>
+                <tr><td>METADATA_TARGET_OWNERS</td><td>수집 대상 Oracle 스키마 목록</td></tr>
+                <tr><td>METADATA_DEFAULT_ADMIN_PASSWORD</td><td>초기 관리자 비밀번호</td></tr>
+                </tbody>
+            </table>
+        </article>
+
+        <article class="guide-panel">
+            <h2>장애 확인 순서</h2>
+            <ol>
+                <li><code>/dashboard</code>가 열리는지 확인합니다.</li>
+                <li>배치 실행 이력에서 최근 실패 메시지를 확인합니다.</li>
+                <li>수집 대상 스키마가 활성 상태인지 확인합니다.</li>
+                <li>Oracle 접속 정보와 Dictionary View 조회 권한을 확인합니다.</li>
+                <li>이관 SQL 실패 시 이관 실행 결과의 실패 메모와 애플리케이션 로그를 함께 확인합니다.</li>
+            </ol>
+        </article>
+    </section>
+</main>
+</body>
+</html>

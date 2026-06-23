@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('변경 이력')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('changes')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>변경 이력</h1>
+            <p>직전 정상 수집본과 현재 수집본을 비교해 생성된 테이블/컬럼 변경 사항입니다.</p>
+        </div>
+    </section>
+
+    <form class="filters wide" method="get" th:action="@{/changes}">
+        <label>
+            <span>RUN_ID</span>
+            <input name="runId" type="number" th:value="${criteria.runId()}">
+        </label>
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}">
+        </label>
+        <label>
+            <span>컬럼명</span>
+            <input name="columnName" th:value="${criteria.columnName()}">
+        </label>
+        <label>
+            <span>변경 유형</span>
+            <select name="changeType">
+                <option value="">전체</option>
+                <option th:each="type : ${changeTypes}"
+                        th:value="${type}"
+                        th:text="${type}"
+                        th:selected="${criteria.changeType() == type}">COLUMN_ADDED</option>
+            </select>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/changes}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/changes.csv(runId=${criteria.runId()},owner=${criteria.owner()},tableName=${criteria.tableName()},columnName=${criteria.columnName()},changeType=${criteria.changeType()})}">CSV</a>
+        <a class="button" th:href="@{/download/changes.xlsx(runId=${criteria.runId()},owner=${criteria.owner()},tableName=${criteria.tableName()},columnName=${criteria.columnName()},changeType=${criteria.changeType()})}">Excel</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th class="num">CHANGE_ID</th>
+                <th class="num">RUN_ID</th>
+                <th>변경 일시</th>
+                <th>스키마</th>
+                <th>테이블</th>
+                <th>컬럼</th>
+                <th>유형</th>
+                <th>변경 전</th>
+                <th>변경 후</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="change : ${changes}">
+                <td class="num" th:text="${change.changeId()}">1</td>
+                <td class="num" th:text="${change.runId()}">2</td>
+                <td th:text="${change.changeDtm() ?: '-'}">-</td>
+                <td th:text="${change.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${change.owner()},tableName=${change.tableName()})}"
+                       th:text="${change.tableName()}">EMPLOYEES</a>
+                </td>
+                <td th:text="${change.columnName() ?: '-'}">EMPLOYEE_ID</td>
+                <td><span class="badge info" th:text="${change.changeType()}">COLUMN_ADDED</span></td>
+                <td class="wrap" th:text="${change.beforeValue() ?: '-'}">-</td>
+                <td class="wrap" th:text="${change.afterValue() ?: '-'}">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(changes)}">
+                <td colspan="9" class="empty">변경 이력이 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

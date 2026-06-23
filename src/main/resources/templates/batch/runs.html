@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('배치 실행 이력')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('batch')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>배치 실행 이력</h1>
+            <p>Oracle Dictionary View 또는 로컬 샘플 원천에서 메타데이터를 수집한 실행 기록입니다.</p>
+        </div>
+        <div class="actions compact">
+            <form method="post" th:action="@{/batch/run}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="button primary" type="submit">수동 수집 실행</button>
+            </form>
+            <form method="post" th:action="@{/batch/rerun-failed}" th:if="${hasFailedRuns}">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button class="button" type="submit">실패 배치 재실행</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="notice" th:if="${notice}" th:text="${notice}">완료</div>
+    <div class="notice error" th:if="${error}" th:text="${error}">실패</div>
+
+    <section class="summary-grid">
+        <div>
+            <span>활성 대상 스키마</span>
+            <strong th:text="${#lists.size(schemas)}">0</strong>
+        </div>
+        <div>
+            <span>최근 실행 건수</span>
+            <strong th:text="${#lists.size(runs)}">0</strong>
+        </div>
+    </section>
+
+    <h2 class="section-title">수집 대상</h2>
+    <section class="download-actions">
+        <a class="button" th:href="@{/settings/schemas}">수집 대상 관리</a>
+    </section>
+    <div class="table-wrap small">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>상태</th>
+                <th>설명</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="schema : ${schemas}">
+                <td th:text="${schema.owner()}">HR</td>
+                <td><span class="badge ok" th:text="${schema.enabled()} ? 'Y' : 'N'">Y</span></td>
+                <td th:text="${schema.description() ?: '-'}">설명</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(schemas)}">
+                <td colspan="3" class="empty">활성 수집 대상 스키마가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="section-title spaced">실행 이력</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th class="num">RUN_ID</th>
+                <th>시작 일시</th>
+                <th>완료 일시</th>
+                <th>대상 스키마</th>
+                <th>상태</th>
+                <th class="num">테이블</th>
+                <th class="num">컬럼</th>
+                <th class="num">변경</th>
+                <th>메시지</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="run : ${runs}">
+                <td class="num" th:text="${run.runId()}">1</td>
+                <td th:text="${run.runDtm() ?: '-'}">-</td>
+                <td th:text="${run.completedDtm() ?: '-'}">-</td>
+                <td th:text="${run.targetOwner() ?: '-'}">HR</td>
+                <td>
+                    <span class="badge" th:classappend="${run.status() == 'SUCCESS'} ? 'ok' : (${run.status() == 'FAILED'} ? 'danger' : 'muted')" th:text="${run.status()}">SUCCESS</span>
+                </td>
+                <td class="num" th:text="${run.tableCount()}">0</td>
+                <td class="num" th:text="${run.columnCount()}">0</td>
+                <td class="num">
+                    <a th:if="${run.changeCount() > 0}" th:href="@{/changes(runId=${run.runId()})}" th:text="${run.changeCount()}">0</a>
+                    <span th:if="${run.changeCount() == 0}" th:text="${run.changeCount()}">0</span>
+                </td>
+                <td th:text="${run.message() ?: '-'}">완료</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(runs)}">
+                <td colspan="9" class="empty">배치 실행 이력이 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

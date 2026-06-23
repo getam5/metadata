@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('컬럼명 표준 점검')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('column-standards')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>컬럼명 표준 점검</h1>
+            <p>대문자 영문, 숫자, 언더스코어 규칙과 표준 용어/약어 사전 기준의 권장 컬럼명을 함께 점검합니다.</p>
+        </div>
+    </section>
+
+    <div class="notice" th:if="${notice}" th:text="${notice}">완료</div>
+    <div class="notice error" th:if="${error}" th:text="${error}">오류</div>
+
+    <form class="filters wide" method="get" th:action="@{/column-standards}">
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}" placeholder="예: HR">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}" placeholder="예: EMP">
+        </label>
+        <label>
+            <span>컬럼명</span>
+            <input name="columnName" th:value="${criteria.columnName()}" placeholder="예: ID">
+        </label>
+        <label>
+            <span>위반 유형</span>
+            <select name="issueType">
+                <option value="">전체</option>
+                <option th:each="type : ${issueTypes}"
+                        th:value="${type}"
+                        th:text="${issueTypeLabels[type]}"
+                        th:selected="${criteria.issueType() == type}">INVALID_CHARACTERS</option>
+            </select>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/column-standards}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/column-standards.csv(owner=${criteria.owner()},tableName=${criteria.tableName()},columnName=${criteria.columnName()},issueType=${criteria.issueType()})}">CSV</a>
+        <a class="button" th:href="@{/download/column-standards.xlsx(owner=${criteria.owner()},tableName=${criteria.tableName()},columnName=${criteria.columnName()},issueType=${criteria.issueType()})}">Excel</a>
+    </section>
+
+    <form method="post" th:action="@{/column-standards/apply-selected}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="criteriaOwner" th:value="${criteria.owner()}">
+        <input type="hidden" name="criteriaTableName" th:value="${criteria.tableName()}">
+        <input type="hidden" name="criteriaColumnName" th:value="${criteria.columnName()}">
+        <input type="hidden" name="criteriaIssueType" th:value="${criteria.issueType()}">
+
+        <section class="bulk-actions" sec:authorize="hasRole('ADMIN')">
+            <button class="button primary" type="submit">선택 보정안 적용</button>
+            <span class="muted-text">선택 가능한 권장명만 보정안으로 적용됩니다.</span>
+        </section>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th sec:authorize="hasRole('ADMIN')">선택</th>
+                    <th>스키마</th>
+                    <th>테이블명</th>
+                    <th>컬럼명</th>
+                    <th>심각도</th>
+                    <th>위반 유형</th>
+                    <th>점검 내용</th>
+                    <th>권장 이름</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="issue : ${issues}">
+                    <td sec:authorize="hasRole('ADMIN')">
+                        <input type="checkbox"
+                               name="selectedSuggestions"
+                               th:if="${issue.suggestion() != issue.columnName()}"
+                               th:value="${issue.owner() + '|' + issue.tableName() + '|' + issue.columnName() + '|' + issue.suggestion()}"
+                               th:aria-label="${issue.columnName() + ' 권장명 적용 선택'}">
+                        <span class="muted-text" th:if="${issue.suggestion() == issue.columnName()}">-</span>
+                    </td>
+                    <td th:text="${issue.owner()}">HR</td>
+                    <td>
+                        <a th:href="@{/tables/{owner}/{tableName}(owner=${issue.owner()},tableName=${issue.tableName()})}"
+                           th:text="${issue.tableName()}">EMPLOYEES</a>
+                    </td>
+                    <td th:text="${issue.columnName()}">EMPLOYEE_ID</td>
+                    <td>
+                        <span class="badge" th:classappend="${issue.severityClass()}" th:text="${issue.severityLabel()}">권장</span>
+                    </td>
+                    <td>
+                        <div th:text="${issue.issueTypeLabel()}">약어 권장</div>
+                        <div class="muted-text" th:text="${issue.issueType()}">ABBREVIATION_RECOMMENDED</div>
+                    </td>
+                    <td class="wrap" th:text="${issue.message()}">점검 내용</td>
+                    <td th:text="${issue.suggestion()}">EMP_ID</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(issues)}">
+                    <td colspan="8" class="empty" sec:authorize="hasRole('ADMIN')">표준 위반 컬럼명이 없습니다.</td>
+                    <td colspan="7" class="empty" sec:authorize="!hasRole('ADMIN')">표준 위반 컬럼명이 없습니다.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </form>
+</main>
+</body>
+</html>

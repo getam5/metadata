@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('코멘트 미작성')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('missing-comments')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>코멘트 미작성</h1>
+            <p>최근 정상 수집 기준으로 설명이 비어 있는 테이블과 컬럼을 확인합니다.</p>
+        </div>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/missing-comments}">
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}" placeholder="예: HR">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}" placeholder="예: EMP">
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/missing-comments}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/missing-comments.csv(owner=${criteria.owner()},tableName=${criteria.tableName()})}">CSV</a>
+        <a class="button" th:href="@{/download/missing-comments.xlsx(owner=${criteria.owner()},tableName=${criteria.tableName()})}">Excel</a>
+    </section>
+
+    <h2 class="section-title">테이블</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>테이블명</th>
+                <th class="num">컬럼 수</th>
+                <th>PK</th>
+                <th>테이블스페이스</th>
+                <th class="num">통계 행수</th>
+                <th>분석 일시</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="table : ${tables}">
+                <td th:text="${table.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${table.owner()},tableName=${table.tableName()})}"
+                       th:text="${table.tableName()}">EMPLOYEES</a>
+                </td>
+                <td class="num" th:text="${table.columnCount()}">0</td>
+                <td><span class="badge" th:classappend="${table.hasPrimaryKey()} ? 'ok' : 'muted'" th:text="${table.hasPrimaryKey()} ? 'Y' : 'N'">Y</span></td>
+                <td th:text="${table.tablespaceName() ?: '-'}">USERS</td>
+                <td class="num" th:text="${table.numRows() ?: '-'}">0</td>
+                <td th:text="${table.lastAnalyzed() ?: '-'}">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(tables)}">
+                <td colspan="7" class="empty">코멘트가 비어 있는 테이블이 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="section-title spaced">컬럼</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>테이블명</th>
+                <th class="num">순서</th>
+                <th>컬럼명</th>
+                <th>데이터 타입</th>
+                <th class="num">길이</th>
+                <th>NULL</th>
+                <th>PK</th>
+                <th>FK</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="column : ${columns}">
+                <td th:text="${column.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${column.owner()},tableName=${column.tableName()})}"
+                       th:text="${column.tableName()}">EMPLOYEES</a>
+                </td>
+                <td class="num" th:text="${column.columnId()}">1</td>
+                <td th:text="${column.columnName()}">EMPLOYEE_ID</td>
+                <td th:text="${column.dataType()}">NUMBER</td>
+                <td class="num" th:text="${column.dataLength() ?: '-'}">22</td>
+                <td th:text="${column.nullable()}">N</td>
+                <td><span class="badge" th:classappend="${column.primaryKey()} ? 'ok' : 'muted'" th:text="${column.primaryKey()} ? 'Y' : 'N'">Y</span></td>
+                <td><span class="badge" th:classappend="${column.foreignKey()} ? 'ok' : 'muted'" th:text="${column.foreignKey()} ? 'Y' : 'N'">N</span></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(columns)}">
+                <td colspan="9" class="empty">코멘트가 비어 있는 컬럼이 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

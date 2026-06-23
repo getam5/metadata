@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('테이블 사전')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('tables')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>테이블 사전</h1>
+            <p>스키마, 테이블명, 설명 기준으로 테이블 메타데이터를 검색합니다.</p>
+        </div>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/tables}">
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}" placeholder="예: HR">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}" placeholder="예: EMP">
+        </label>
+        <label>
+            <span>테이블 설명</span>
+            <input name="tableComment" th:value="${criteria.tableComment()}" placeholder="예: 사용자">
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="missingComment" value="true" th:checked="${criteria.missingComment()}">
+            <span>코멘트 미작성만</span>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/tables}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/tables.csv(owner=${criteria.owner()},tableName=${criteria.tableName()},tableComment=${criteria.tableComment()},missingComment=${criteria.missingComment()})}">CSV</a>
+        <a class="button" th:href="@{/download/tables.xlsx(owner=${criteria.owner()},tableName=${criteria.tableName()},tableComment=${criteria.tableComment()},missingComment=${criteria.missingComment()})}">Excel</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>테이블명</th>
+                <th>설명</th>
+                <th class="num">컬럼</th>
+                <th>PK</th>
+                <th>테이블스페이스</th>
+                <th class="num">통계 행수</th>
+                <th>분석 일시</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="table : ${tables}">
+                <td th:text="${table.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${table.owner()},tableName=${table.tableName()},returnUrl=${tableListReturnUrl})}"
+                       th:text="${table.tableName()}">EMPLOYEES</a>
+                </td>
+                <td th:text="${table.tableComment() ?: '-'}">직원</td>
+                <td class="num" th:text="${table.columnCount()}">0</td>
+                <td><span class="badge" th:classappend="${table.hasPrimaryKey()} ? 'ok' : 'muted'" th:text="${table.hasPrimaryKey()} ? 'Y' : 'N'">Y</span></td>
+                <td th:text="${table.tablespaceName() ?: '-'}">USERS</td>
+                <td class="num" th:text="${table.numRows() ?: '-'}">0</td>
+                <td th:text="${table.lastAnalyzed() ?: '-'}">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(tables)}">
+                <td colspan="8" class="empty">검색 결과가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('컬럼 설명 수정')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('columns')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>컬럼 설명 수정</h1>
+            <p th:text="${column.owner() + '.' + column.tableName() + '.' + column.physicalColumnName()}">OWNER.TABLE.COLUMN</p>
+        </div>
+        <a class="button" th:href="${returnUrl}">이전 화면</a>
+    </section>
+
+    <form class="form-panel" method="post"
+          th:action="@{/columns/{owner}/{tableName}/{columnName}/edit(owner=${column.owner()},tableName=${column.tableName()},columnName=${column.physicalColumnName()})}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="returnUrl" th:value="${returnUrl}">
+        <div class="form-grid">
+            <label>
+                <span>스키마</span>
+                <input th:value="${column.owner()}" readonly>
+            </label>
+            <label>
+                <span>테이블명</span>
+                <input th:value="${column.tableName()}" readonly>
+            </label>
+            <label>
+                <span>원본 컬럼명</span>
+                <input th:value="${column.physicalColumnName()}" readonly>
+            </label>
+            <label>
+                <span>표시 컬럼명</span>
+                <input name="displayColumnName" th:value="${form.displayColumnName()}" th:placeholder="${column.physicalColumnName()}">
+            </label>
+            <label>
+                <span>원본 설명</span>
+                <input th:value="${column.sourceColumnComment() ?: '-'}" readonly>
+            </label>
+            <label>
+                <span>수정 적용 여부</span>
+                <input th:value="${column.overridden()} ? 'Y' : 'N'" readonly>
+            </label>
+        </div>
+        <label class="textarea-field">
+            <span>수정 설명</span>
+            <textarea name="columnComment" rows="8" th:text="${form.columnComment()}" th:placeholder="${column.sourceColumnComment() ?: '컬럼 설명을 입력하세요.'}"></textarea>
+        </label>
+        <div class="actions">
+            <button class="button primary" type="submit">저장</button>
+            <a class="button" th:href="${returnUrl}">취소</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

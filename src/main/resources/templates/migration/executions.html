@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('이관 실행 결과')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('migration-executions')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>이관 실행 결과</h1>
+            <p>원본 DB 반영 후 기록된 성공/실패 결과와 실행 메모를 검색하고 내려받습니다.</p>
+        </div>
+        <a class="button" th:href="@{/migration/columns}">이관 관리</a>
+    </section>
+
+    <form class="filters wide" method="get" th:action="@{/migration/executions}">
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}" placeholder="예: HR">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}" placeholder="예: EMP">
+        </label>
+        <label>
+            <span>컬럼명</span>
+            <input name="columnName" th:value="${criteria.columnName()}" placeholder="예: NAME">
+        </label>
+        <label>
+            <span>결과</span>
+            <select name="executionResult">
+                <option value="">전체</option>
+                <option th:each="result : ${executionResults}"
+                        th:value="${result}"
+                        th:selected="${criteria.executionResult() == result}"
+                        th:text="${result == 'SUCCESS' ? '성공' : '실패'}">성공</option>
+            </select>
+        </label>
+        <label>
+            <span>실행자</span>
+            <input name="executedBy" th:value="${criteria.executedBy()}" placeholder="예: admin">
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/migration/executions}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/migration/executions.csv(owner=${criteria.owner()},tableName=${criteria.tableName()},columnName=${criteria.columnName()},executionResult=${criteria.executionResult()},executedBy=${criteria.executedBy()})}">CSV</a>
+        <a class="button" th:href="@{/migration/executions.xlsx(owner=${criteria.owner()},tableName=${criteria.tableName()},columnName=${criteria.columnName()},executionResult=${criteria.executionResult()},executedBy=${criteria.executedBy()})}">Excel</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th class="num">실행 ID</th>
+                <th>결과</th>
+                <th>스키마</th>
+                <th>테이블명</th>
+                <th>컬럼명</th>
+                <th>실행자</th>
+                <th>실행 일시</th>
+                <th>메모</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="log : ${logs}">
+                <td class="num" th:text="${log.executionId()}">1</td>
+                <td><span class="badge" th:classappend="${log.resultClass()}" th:text="${log.resultLabel()}">성공</span></td>
+                <td th:text="${log.owner()}">HR</td>
+                <td th:text="${log.tableName()}">EMPLOYEES</td>
+                <td th:text="${log.columnName()}">EMPLOYEE_NAME</td>
+                <td th:text="${log.executedBy()}">admin</td>
+                <td th:text="${log.executedDtm()}">-</td>
+                <td class="wrap" th:text="${log.executionMessage() ?: '-'}">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(logs)}">
+                <td colspan="8" class="empty">이관 실행 결과가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

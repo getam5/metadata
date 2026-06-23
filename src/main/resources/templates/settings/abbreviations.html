@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('약어 관리')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('abbreviations')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>약어 관리</h1>
+            <p><code>META_STANDARD_TERM</code> 테이블의 용어명, 약어, 설명, 활성 여부를 등록·수정·삭제하고 Excel로 대량 반영합니다.</p>
+        </div>
+        <a class="button" th:href="@{/settings/terms}">표준 용어 사전</a>
+    </section>
+
+    <div class="notice" th:if="${notice}" th:text="${notice}">완료</div>
+    <div class="notice error" th:if="${error}" th:text="${error}">오류</div>
+
+    <form class="filters wide" method="get" th:action="@{/settings/abbreviations}">
+        <label>
+            <span>용어명</span>
+            <input name="termName" th:value="${criteria.termName()}" placeholder="예: CUSTOMER">
+        </label>
+        <label>
+            <span>약어</span>
+            <input name="abbreviation" th:value="${criteria.abbreviation()}" placeholder="예: CUST">
+        </label>
+        <label>
+            <span>설명</span>
+            <input name="description" th:value="${criteria.description()}" placeholder="예: 고객">
+        </label>
+        <label>
+            <span>활성 여부</span>
+            <select name="enabled">
+                <option value="">전체</option>
+                <option value="Y" th:selected="${criteria.enabled() == 'Y'}">활성</option>
+                <option value="N" th:selected="${criteria.enabled() == 'N'}">비활성</option>
+            </select>
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="duplicateOnly" value="true" th:checked="${criteria.duplicateOnly()}">
+            <span>중복 약어만</span>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/settings/abbreviations}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/settings/abbreviations.xlsx(termName=${criteria.termName()},abbreviation=${criteria.abbreviation()},description=${criteria.description()},enabled=${criteria.enabled()},duplicateOnly=${criteria.duplicateOnly()})}">Excel 다운로드</a>
+        <a class="button" th:href="@{/settings/abbreviations-template.xlsx}">업로드 양식</a>
+    </section>
+
+    <form class="filters wide" method="post" enctype="multipart/form-data" th:action="@{/settings/abbreviations/upload}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label>
+            <span>Excel 업로드</span>
+            <input type="file" name="file" accept=".xlsx" required>
+        </label>
+        <button class="button primary" type="submit">Excel 업로드</button>
+        <span class="muted-text">업로드 컬럼: 용어명, 약어, 설명, 활성</span>
+    </form>
+
+    <form class="filters wide" method="post" th:action="@{/settings/abbreviations}">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <label>
+            <span>용어명</span>
+            <input name="termName" placeholder="예: CUSTOMER" required>
+        </label>
+        <label>
+            <span>약어</span>
+            <input name="abbreviation" placeholder="예: CUST">
+        </label>
+        <label>
+            <span>설명</span>
+            <input name="description" placeholder="예: 고객">
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="enabled" value="true" checked>
+            <span>활성</span>
+        </label>
+        <button class="button primary" type="submit">신규 등록</button>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>용어명</th>
+                <th>약어</th>
+                <th>설명</th>
+                <th>활성</th>
+                <th>사용 컬럼</th>
+                <th>약어 점검</th>
+                <th>수정 일시</th>
+                <th>작업</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="term : ${terms}">
+                <td>
+                    <form th:id="${'abbr-update-' + term.termName()}" method="post" th:action="@{/settings/abbreviations}"></form>
+                    <form th:id="${'abbr-delete-' + term.termName()}" method="post" th:action="@{/settings/abbreviations/delete}"></form>
+                    <input th:attr="form=${'abbr-update-' + term.termName()}" name="termName" th:value="${term.termName()}" readonly>
+                    <input th:attr="form=${'abbr-delete-' + term.termName()}" type="hidden" name="termName" th:value="${term.termName()}">
+                    <input th:attr="form=${'abbr-update-' + term.termName()}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input th:attr="form=${'abbr-delete-' + term.termName()}" type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                </td>
+                <td><input th:attr="form=${'abbr-update-' + term.termName()}" name="abbreviation" th:value="${term.abbreviation()}"></td>
+                <td><input th:attr="form=${'abbr-update-' + term.termName()}" name="description" th:value="${term.description()}"></td>
+                <td>
+                    <label class="checkbox inline">
+                        <input th:attr="form=${'abbr-update-' + term.termName()}" type="checkbox" name="enabled" value="true" th:checked="${term.enabled()}">
+                        <span th:text="${term.enabled()} ? '활성' : '비활성'">활성</span>
+                    </label>
+                </td>
+                <td th:text="${term.usageCount()}">0</td>
+                <td>
+                    <span class="badge danger" th:if="${term.hasDuplicateAbbreviation()}">중복</span>
+                    <span class="badge ok" th:if="${!term.hasDuplicateAbbreviation()}">정상</span>
+                    <div class="muted-text" th:if="${term.hasDuplicateAbbreviation()}"
+                         th:text="${term.abbreviationDuplicateCount() + '개 활성 용어가 같은 약어를 사용합니다.'}">중복 약어</div>
+                </td>
+                <td th:text="${term.updatedDtm() ?: '-'}">-</td>
+                <td>
+                    <div class="actions compact">
+                        <button class="button primary" th:attr="form=${'abbr-update-' + term.termName()}" type="submit">수정</button>
+                        <button class="button" th:attr="form=${'abbr-delete-' + term.termName()}" type="submit">삭제</button>
+                    </div>
+                    <label class="checkbox inline">
+                        <input th:attr="form=${'abbr-delete-' + term.termName()}" type="checkbox" name="confirmDelete" value="true">
+                        <span>삭제 확인</span>
+                    </label>
+                    <div class="muted-text" th:if="${term.enabled() or term.usageCount() > 0}">활성 또는 사용 중인 약어는 확인 체크가 필요합니다.</div>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(terms)}">
+                <td colspan="8" class="empty">등록된 약어 데이터가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

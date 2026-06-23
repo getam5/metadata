@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('인덱스')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('indexes')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>인덱스</h1>
+            <p>테이블별 인덱스와 구성 컬럼 순서를 조회합니다.</p>
+        </div>
+    </section>
+
+    <form class="filters wide" method="get" th:action="@{/indexes}">
+        <label>
+            <span>스키마</span>
+            <input name="owner" th:value="${criteria.owner()}">
+        </label>
+        <label>
+            <span>테이블명</span>
+            <input name="tableName" th:value="${criteria.tableName()}">
+        </label>
+        <label>
+            <span>인덱스명</span>
+            <input name="indexName" th:value="${criteria.indexName()}">
+        </label>
+        <label class="checkbox">
+            <input type="checkbox" name="uniqueOnly" value="true" th:checked="${criteria.uniqueOnly()}">
+            <span>Unique만</span>
+        </label>
+        <button class="button primary" type="submit">검색</button>
+        <a class="button" th:href="@{/indexes}">초기화</a>
+    </form>
+
+    <section class="download-actions">
+        <a class="button" th:href="@{/download/indexes.csv(owner=${criteria.owner()},tableName=${criteria.tableName()},indexName=${criteria.indexName()},uniqueOnly=${criteria.uniqueOnly()})}">CSV</a>
+        <a class="button" th:href="@{/download/indexes.xlsx(owner=${criteria.owner()},tableName=${criteria.tableName()},indexName=${criteria.indexName()},uniqueOnly=${criteria.uniqueOnly()})}">Excel</a>
+    </section>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>스키마</th>
+                <th>테이블</th>
+                <th>인덱스</th>
+                <th>Unique</th>
+                <th class="num">순서</th>
+                <th>컬럼</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="index : ${indexes}">
+                <td th:text="${index.owner()}">HR</td>
+                <td>
+                    <a th:href="@{/tables/{owner}/{tableName}(owner=${index.owner()},tableName=${index.tableName()})}"
+                       th:text="${index.tableName()}">EMPLOYEES</a>
+                </td>
+                <td th:text="${index.indexName()}">PK_EMPLOYEES</td>
+                <td><span class="badge" th:classappend="${index.uniqueness() == 'UNIQUE'} ? 'ok' : 'muted'" th:text="${index.uniqueness()}">UNIQUE</span></td>
+                <td class="num" th:text="${index.columnPosition() ?: '-'}">1</td>
+                <td th:text="${index.columnName()}">EMPLOYEE_ID</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(indexes)}">
+                <td colspan="6" class="empty">검색 결과가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

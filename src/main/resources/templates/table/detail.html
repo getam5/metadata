@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('테이블 상세')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('tables')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1 th:text="${table.owner() + '.' + table.tableName()}">OWNER.TABLE</h1>
+            <p th:text="${table.tableComment() ?: '테이블 설명이 없습니다.'}">테이블 설명</p>
+        </div>
+        <a class="button" th:href="${returnUrl}">목록</a>
+    </section>
+
+    <p class="notice" th:if="${notice}" th:text="${notice}">저장되었습니다.</p>
+
+    <section class="summary-grid">
+        <div><span>컬럼 수</span><strong th:text="${table.columnCount()}">0</strong></div>
+        <div><span>PK</span><strong th:text="${table.hasPrimaryKey()} ? 'Y' : 'N'">Y</strong></div>
+        <div><span>테이블스페이스</span><strong th:text="${table.tablespaceName() ?: '-'}">USERS</strong></div>
+        <div><span>통계 행 수</span><strong th:text="${table.numRows() ?: '-'}">0</strong></div>
+    </section>
+
+    <h2 class="section-title">컬럼 목록</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th class="num">순서</th>
+                <th>컬럼명</th>
+                <th>설명</th>
+                <th>타입</th>
+                <th class="num">길이</th>
+                <th class="num">Precision</th>
+                <th class="num">Scale</th>
+                <th>NULL</th>
+                <th>PK</th>
+                <th>FK</th>
+                <th sec:authorize="hasRole('ADMIN')">관리</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="column : ${columns}">
+                <td class="num" th:text="${column.columnId()}">1</td>
+                <td>
+                    <span th:text="${column.columnName()}">ID</span>
+                    <span class="badge info" th:if="${column.overridden()}">수정</span>
+                </td>
+                <td th:text="${column.columnComment() ?: '-'}">생성자</td>
+                <td th:text="${column.dataType()}">NUMBER</td>
+                <td class="num" th:text="${column.dataLength() ?: '-'}">22</td>
+                <td class="num" th:text="${column.dataPrecision() ?: '-'}">10</td>
+                <td class="num" th:text="${column.dataScale() ?: '-'}">0</td>
+                <td th:text="${column.nullable()}">N</td>
+                <td><span class="badge" th:classappend="${column.primaryKey()} ? 'ok' : 'muted'" th:text="${column.primaryKey()} ? 'Y' : 'N'">Y</span></td>
+                <td><span class="badge" th:classappend="${column.foreignKey()} ? 'ok' : 'muted'" th:text="${column.foreignKey()} ? 'Y' : 'N'">N</span></td>
+                <td sec:authorize="hasRole('ADMIN')">
+                    <a class="button" th:href="@{/columns/{owner}/{tableName}/{columnName}/edit(owner=${column.owner()},tableName=${column.tableName()},columnName=${column.physicalColumnName()},returnUrl=${tableDetailReturnUrl})}">수정</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="section-title spaced">제약조건</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>제약조건</th>
+                <th>유형</th>
+                <th class="num">순서</th>
+                <th>컬럼</th>
+                <th>참조 테이블</th>
+                <th>참조 컬럼</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="constraint : ${constraints}">
+                <td th:text="${constraint.constraintName()}">PK_TABLE</td>
+                <td><span class="badge info" th:text="${constraint.constraintType()}">P</span></td>
+                <td class="num" th:text="${constraint.position() ?: '-'}">1</td>
+                <td th:text="${constraint.columnName()}">ID</td>
+                <td th:text="${constraint.referencedTableName() ?: '-'}">-</td>
+                <td th:text="${constraint.referencedColumnName() ?: '-'}">-</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(constraints)}">
+                <td colspan="6" class="empty">제약조건 정보가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="section-title spaced">인덱스</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>인덱스</th>
+                <th>Unique</th>
+                <th class="num">순서</th>
+                <th>컬럼</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="index : ${indexes}">
+                <td th:text="${index.indexName()}">PK_TABLE</td>
+                <td><span class="badge" th:classappend="${index.uniqueness() == 'UNIQUE'} ? 'ok' : 'muted'" th:text="${index.uniqueness()}">UNIQUE</span></td>
+                <td class="num" th:text="${index.columnPosition() ?: '-'}">1</td>
+                <td th:text="${index.columnName()}">ID</td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(indexes)}">
+                <td colspan="4" class="empty">인덱스 정보가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

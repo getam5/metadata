@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('대시보드')}"></head>
+<body>
+<header th:replace="~{layout/base :: topbar('dashboard')}"></header>
+<main class="page">
+    <section class="page-title">
+        <div>
+            <h1>대시보드</h1>
+            <p>수집된 메타데이터, 품질 점검, 이관 실행 현황입니다. 실제 업무 데이터 값은 조회하지 않습니다.</p>
+        </div>
+    </section>
+
+    <section class="metrics">
+        <article class="metric">
+            <span>전체 테이블</span>
+            <strong th:text="${summary.tableCount()}">0</strong>
+        </article>
+        <article class="metric">
+            <span>전체 컬럼</span>
+            <strong th:text="${summary.columnCount()}">0</strong>
+        </article>
+        <article class="metric warn">
+            <span>테이블 코멘트 미작성</span>
+            <strong th:text="${summary.missingTableCommentCount()}">0</strong>
+        </article>
+        <article class="metric warn">
+            <span>컬럼 코멘트 미작성</span>
+            <strong th:text="${summary.missingColumnCommentCount()}">0</strong>
+        </article>
+        <article class="metric">
+            <span>PK 보유 테이블</span>
+            <strong th:text="${summary.primaryKeyTableCount()}">0</strong>
+        </article>
+    </section>
+
+    <section class="metrics dashboard-quality">
+        <article class="metric warn">
+            <span>약어 권장</span>
+            <strong th:text="${summary.abbreviationRecommendedCount()}">0</strong>
+        </article>
+        <article class="metric warn">
+            <span>미등록 용어</span>
+            <strong th:text="${summary.unknownTermCount()}">0</strong>
+        </article>
+        <article class="metric">
+            <span>이관 대기</span>
+            <strong th:text="${summary.migrationPendingCount()}">0</strong>
+        </article>
+        <article class="metric">
+            <span>이관 승인</span>
+            <strong th:text="${summary.migrationApprovedCount()}">0</strong>
+        </article>
+        <article class="metric danger">
+            <span>이관 충돌</span>
+            <strong th:text="${summary.migrationConflictCount()}">0</strong>
+        </article>
+        <article class="metric">
+            <span>이관 성공</span>
+            <strong th:text="${summary.migrationExecutionSuccessCount()}">0</strong>
+        </article>
+        <article class="metric danger">
+            <span>이관 실패</span>
+            <strong th:text="${summary.migrationExecutionFailedCount()}">0</strong>
+        </article>
+    </section>
+
+    <section class="viz-grid">
+        <article class="viz-panel">
+            <div class="viz-head">
+                <h2>코멘트 작성률</h2>
+                <span th:text="${summary.tableCommentPercent()} + '%'">0%</span>
+            </div>
+            <div class="donut" th:style="'--value:' + ${summary.tableCommentPercent()}">
+                <strong th:text="${summary.tableCommentPercent()} + '%'">0%</strong>
+            </div>
+            <div class="legend">
+                <span><i class="swatch ok"></i>작성 테이블 <b th:text="${summary.documentedTableCount()}">0</b></span>
+                <span><i class="swatch warn"></i>미작성 <b th:text="${summary.missingTableCommentCount()}">0</b></span>
+            </div>
+        </article>
+
+        <article class="viz-panel">
+            <div class="viz-head">
+                <h2>컬럼 설명 품질</h2>
+                <span th:text="${summary.columnCommentPercent()} + '%'">0%</span>
+            </div>
+            <div class="bar-stack" aria-hidden="true">
+                <div class="bar-fill ok" th:style="'width:' + ${summary.columnCommentPercent()} + '%'"></div>
+                <div class="bar-fill warn" th:style="'width:' + ${summary.missingColumnCommentPercent()} + '%'"></div>
+            </div>
+            <div class="viz-list">
+                <div>
+                    <span>작성 컬럼</span>
+                    <strong th:text="${summary.documentedColumnCount()}">0</strong>
+                </div>
+                <div>
+                    <span>미작성 컬럼</span>
+                    <strong th:text="${summary.missingColumnCommentCount()}">0</strong>
+                </div>
+            </div>
+        </article>
+
+        <article class="viz-panel">
+            <div class="viz-head">
+                <h2>PK 보유율</h2>
+                <span th:text="${summary.primaryKeyTablePercent()} + '%'">0%</span>
+            </div>
+            <div class="progress-row">
+                <span>PK 있음</span>
+                <div class="progress-track">
+                    <div class="progress-fill" th:style="'width:' + ${summary.primaryKeyTablePercent()} + '%'"></div>
+                </div>
+                <strong th:text="${summary.primaryKeyTableCount()}">0</strong>
+            </div>
+            <div class="progress-row">
+                <span>PK 없음</span>
+                <div class="progress-track muted">
+                    <div class="progress-fill warn" th:style="'width:' + ${100 - summary.primaryKeyTablePercent()} + '%'"></div>
+                </div>
+                <strong th:text="${summary.tableCount() - summary.primaryKeyTableCount()}">0</strong>
+            </div>
+        </article>
+    </section>
+
+    <section class="actions">
+        <a class="button primary" th:href="@{/tables}">테이블 사전 보기</a>
+        <a class="button" th:href="@{/columns}">컬럼 사전 검색</a>
+        <a class="button" th:href="@{/column-standards}">컬럼명 점검</a>
+        <a class="button" sec:authorize="hasRole('ADMIN')" th:href="@{/migration/columns}">이관 관리</a>
+        <a class="button" sec:authorize="hasRole('ADMIN')" th:href="@{/migration/executions}">이관 실행 결과</a>
+        <a class="button" th:href="@{/constraints}">제약조건 보기</a>
+        <a class="button" th:href="@{/indexes}">인덱스 보기</a>
+    </section>
+</main>
+</body>
+</html>
