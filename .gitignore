@@ -8,5 +8,7 @@ apache-maven-*-bin.zip
 *.log
 *.md
 *.MD
+!README.md
+!README.MD
 .env
 application-local.yml
