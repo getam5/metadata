@@ -3,6 +3,7 @@ apache-maven-*/
 apache-maven-*-bin.zip
 .idea/
 .playwright-cli/
+output/
 .vscode/
 *.iml
 *.log
