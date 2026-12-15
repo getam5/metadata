@@ -372,17 +372,21 @@ public class ChangeHistoryRepository {
             String columnName,
             String changeType
     ) {
+        String castType = textCastType();
         return jdbcTemplate.query("""
                 select ? as run_id, cur.owner, cur.table_name, null as column_name,
-                       ? as change_type, cast(prev.%s as varchar(4000)) as before_value, cast(cur.%s as varchar(4000)) as after_value
+                       ? as change_type, cast(prev.%s as %s) as before_value, cast(cur.%s as %s) as after_value
                 from meta_table_info cur
                 join meta_table_info prev
                     on prev.run_id = ?
                    and prev.owner = cur.owner
                    and prev.table_name = cur.table_name
                 where cur.run_id = ?
-                  and coalesce(cast(prev.%s as varchar(4000)), '#NULL#') <> coalesce(cast(cur.%s as varchar(4000)), '#NULL#')
-                """.formatted(columnName, columnName, columnName, columnName),
+                  and coalesce(cast(prev.%s as %s), '#NULL#') <> coalesce(cast(cur.%s as %s), '#NULL#')
+                """.formatted(
+                        columnName, castType, columnName, castType,
+                        columnName, castType, columnName, castType
+                ),
                 this::pendingChange, currentRunId, changeType, previousRunId, currentRunId);
     }
 
@@ -422,9 +426,10 @@ public class ChangeHistoryRepository {
             String columnName,
             String changeType
     ) {
+        String castType = textCastType();
         return jdbcTemplate.query("""
                 select ? as run_id, cur.owner, cur.table_name, cur.column_name,
-                       ? as change_type, cast(prev.%s as varchar(4000)) as before_value, cast(cur.%s as varchar(4000)) as after_value
+                       ? as change_type, cast(prev.%s as %s) as before_value, cast(cur.%s as %s) as after_value
                 from meta_column_info cur
                 join meta_column_info prev
                     on prev.run_id = ?
@@ -432,8 +437,11 @@ public class ChangeHistoryRepository {
                    and prev.table_name = cur.table_name
                    and prev.column_name = cur.column_name
                 where cur.run_id = ?
-                  and coalesce(cast(prev.%s as varchar(4000)), '#NULL#') <> coalesce(cast(cur.%s as varchar(4000)), '#NULL#')
-                """.formatted(columnName, columnName, columnName, columnName),
+                  and coalesce(cast(prev.%s as %s), '#NULL#') <> coalesce(cast(cur.%s as %s), '#NULL#')
+                """.formatted(
+                        columnName, castType, columnName, castType,
+                        columnName, castType, columnName, castType
+                ),
                 this::pendingChange, currentRunId, changeType, previousRunId, currentRunId);
     }
 
@@ -473,6 +481,12 @@ public class ChangeHistoryRepository {
                 : "select next value for meta_change_history_seq";
         Number value = jdbcTemplate.queryForObject(sql, Number.class);
         return value.longValue();
+    }
+
+    private String textCastType() {
+        return "oracle".equalsIgnoreCase(metadataProperties.sourceMode())
+                ? "varchar2(4000)"
+                : "varchar(4000)";
     }
 
     private static boolean hasText(String value) {
