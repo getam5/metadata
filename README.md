@@ -72,8 +72,41 @@ java -jar target/metadata-dictionary.jar
 
 Oracle 원본 DB와 연결할 때는 `oracle` 프로파일을 사용합니다.
 
-```bash
-mvn spring-boot:run -Dspring-boot.run.profiles=oracle
+로컬 Oracle 12c 컨테이너는 호스트 포트 `1521`이 공개되어 있어야 합니다.
+
+```text
+0.0.0.0:1521->1521/tcp
+```
+
+최초 한 번 테스트 계정과 `SOURCE_APP` 샘플 스키마를 생성합니다. SQL*Plus 실행 시
+한글 코멘트가 깨지지 않도록 `NLS_LANG=AMERICAN_AMERICA.AL32UTF8`을 지정합니다.
+
+```powershell
+docker cp docker/oracle/bootstrap.sql oracle12c:/tmp/metadata-bootstrap.sql
+docker exec -u oracle `
+  -e ORACLE_SID=ORCLCDB `
+  -e ORACLE_HOME=/u01/app/oracle/product/12.2.0/dbhome_1 `
+  -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 `
+  oracle12c `
+  /u01/app/oracle/product/12.2.0/dbhome_1/bin/sqlplus `
+  -s /nolog '@/tmp/metadata-bootstrap.sql'
+```
+
+로컬 테스트용 접속 정보:
+
+* 서비스명: `ORCLPDB1.localdomain`
+* 메타데이터 계정: `METADATA_APP` / `Metadata123!`
+* 수집 대상 스키마: `SOURCE_APP`
+
+PowerShell에서 Oracle 프로파일로 실행:
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "oracle"
+$env:METADATA_DB_URL = "jdbc:oracle:thin:@//localhost:1521/ORCLPDB1.localdomain"
+$env:METADATA_DB_USERNAME = "METADATA_APP"
+$env:METADATA_DB_PASSWORD = "Metadata123!"
+$env:METADATA_TARGET_OWNERS = "SOURCE_APP"
+.\apache-maven-3.9.10\bin\mvn.cmd spring-boot:run
 ```
 
 필요한 주요 환경 변수:
@@ -85,6 +118,9 @@ mvn spring-boot:run -Dspring-boot.run.profiles=oracle
 * `METADATA_DEFAULT_ADMIN_PASSWORD`
 * `METADATA_DEFAULT_USER_PASSWORD`
 
+`oracle` 프로파일에서는 `schema-oracle.sql`과 `data-oracle.sql`이 비파괴 방식으로
+관리 테이블, 뷰, 기본 역할 및 표준 용어를 초기화합니다.
+
 ## 검증
 
 ```bash
@@ -92,4 +128,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=oracle
 .\apache-maven-3.9.10\bin\mvn.cmd -q package
 ```
 
-최근 검증에서는 테스트와 패키징을 통과했고, 약어 관리 화면과 Excel 다운로드/업로드 흐름을 HTTP 요청으로 확인했습니다.
+최근 검증에서는 테스트와 패키징을 통과했고, Oracle 12c의 `SOURCE_APP`에서
+테이블 2개와 컬럼 7개를 반복 수집해 화면 조회 및 변경 이력 생성을 확인했습니다.
+
+[프로젝트 문서 색인](docs/README.md)
